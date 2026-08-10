@@ -1,0 +1,54 @@
+name: Public safety
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repository-scan:
+    name: Repository scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Reject sensitive file types
+        shell: bash
+        run: |
+          set -euo pipefail
+          matches="$(find . -path './.git' -prune -o -type f \
+            \( -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' \) -print)"
+          if [[ -n "${matches}" ]]; then
+            echo "Sensitive file types are not allowed:"
+            printf '%s\n' "${matches}"
+            exit 1
+          fi
+
+      - name: Scan public content
+        shell: bash
+        run: |
+          set -euo pipefail
+          internal_org='Grid''Ltd'
+          internal_dev='Product''Dev'
+          internal_hub='project''-hub'
+          company_domain='grid''ltd\.com'
+          docs_host='ceex''7z9m67|fei''shu\.cn/wiki'
+          private_host='121''\.40\.47\.77'
+          cms_name='Pay''load'
+          analytics_id='G-[A-Z0-9]{8,}'
+          private_key='BEGIN [A-Z ]*PRIVATE KEY'
+          secret_assignment='(api[_-]?key|password|secret|access[_-]?token)[[:space:]]*[:=][[:space:]]*[^[:space:]]+'
+          forbidden="${internal_org}|${internal_dev}|${internal_hub}|${company_domain}|${docs_host}|${private_host}|${cms_name}|${analytics_id}|${private_key}|${secret_assignment}"
+
+          if matches="$(git grep -nI -E -i "${forbidden}" -- . ':(exclude).github/workflows/public-safety.yml')"; then
+            echo "Public-safety scan found restricted content:"
+            printf '%s\n' "${matches}"
+            exit 1
+          fi

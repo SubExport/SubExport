@@ -1,0 +1,27 @@
+name: Documentation update
+description: Suggest an improvement to public product documentation.
+title: "docs: "
+labels:
+  - documentation
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What public information should be updated?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Public context
+      description: Add public links or examples that help explain the request.
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Public information check
+      options:
+        - label: I confirmed that this request contains no private information.
+          required: true
